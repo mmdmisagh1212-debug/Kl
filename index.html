@@ -1,1 +1,529 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WireGuard4582 — پنل مدیریت و لینک ساب</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --surface: #0f172a;
+      --surface-2: #16223b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --accent-soft: rgba(14, 165, 233, 0.16);
+      --border: rgba(255, 255, 255, 0.1);
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at 15% 0%, var(--accent-soft), transparent 45%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 1050px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .brand h1 { margin: 0; font-size: 1.3rem; }
+    .brand p { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 9px 14px;
+      touch-action: manipulation;
+    }
+    button:hover { border-color: var(--accent); }
+    button.active, button.primary {
+      background: var(--accent);
+      color: #031320;
+      font-weight: 700;
+      border-color: transparent;
+    }
+    button.warn { background: rgba(245, 158, 11, 0.2); border-color: rgba(245, 158, 11, 0.5); color: #fde68a; }
+    button.danger { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+    button.sm { padding: 6px 10px; font-size: 0.83rem; border-radius: 9px; }
 
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .stat .label { font-size: 0.8rem; color: var(--muted); }
+    .stat .val { font-size: 1.5rem; font-weight: 800; margin-top: 4px; color: var(--accent); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 1.08rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+    }
+    textarea {
+      min-height: 110px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .server-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .server-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .server-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .server-chip.checked { border-color: var(--accent); background: var(--accent-soft); }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .config-list { display: flex; flex-direction: column; gap: 12px; }
+    .cfg-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .cfg-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .badge.active { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .badge.disabled { background: rgba(245, 158, 11, 0.2); color: #fde68a; }
+    .badge.deleted { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.84rem; color: var(--muted); margin-bottom: 8px; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .swatch { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); }
+    .sub-hero {
+      max-width: 680px;
+      margin: 24px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .sub-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 16px 0; }
+    .sub-kv { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .sub-kv .k { font-size: 0.78rem; color: var(--muted); }
+    .sub-kv .v { font-size: 1rem; font-weight: 700; margin-top: 4px; }
+    .hidden { display: none !important; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #020617;
+      border: 1px solid var(--accent);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 680px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .sub-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="adminApp" class="container">
+    <header>
+      <div class="brand">
+        <h1>WireGuard4582</h1>
+        <p>پنل مدیریت کانفیگ، سرورها و لینک ساب زنده</p>
+      </div>
+      <div class="nav">
+        <button type="button" class="active" data-view="dashboard">داشبورد</button>
+        <button type="button" data-view="create">ساخت / ویرایش کانفیگ</button>
+        <button type="button" data-view="theme">تغییر تم و رنگ</button>
+      </div>
+    </header>
+
+    <section class="stats">
+      <div class="stat"><div class="label">کل کانفیگ‌ها</div><div class="val" id="stTotal">0</div></div>
+      <div class="stat"><div class="label">فعال</div><div class="val" id="stActive">0</div></div>
+      <div class="stat"><div class="label">غیرفعال</div><div class="val" id="stDisabled">0</div></div>
+      <div class="stat"><div class="label">حذف‌شده</div><div class="val" id="stDeleted">0</div></div>
+    </section>
+
+    <section id="view-dashboard" class="card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+        <h2 style="margin:0;">لیست کانفیگ‌ها</h2>
+        <div class="actions" style="margin:0;">
+          <input id="searchBox" placeholder="جستجو بر اساس اسم..." style="width:200px;padding:7px 10px;" />
+          <select id="filterStatus" style="width:140px;padding:7px 10px;">
+            <option value="all">همه وضعیت‌ها</option>
+            <option value="active">فعال</option>
+            <option value="disabled">غیرفعال</option>
+            <option value="deleted">حذف‌شده</option>
+          </select>
+        </div>
+      </div>
+      <div id="configList" class="config-list"></div>
+    </section>
+
+    <section id="view-create" class="card hidden">
+      <h2 id="formTitle">ساخت کانفیگ جدید</h2>
+      <input type="hidden" id="editId" value="" />
+      <div class="grid-2">
+        <div class="field">
+          <label for="cfgName">اسم کانفیگ</label>
+          <input id="cfgName" placeholder="مثلاً WG4582-01" />
+        </div>
+        <div class="field">
+          <label for="cfgGb">حجم (گیگابایت)</label>
+          <input id="cfgGb" type="number" min="1" value="50" />
+        </div>
+        <div class="field">
+          <label for="cfgDays">مدت زمان (روز)</label>
+          <input id="cfgDays" type="number" min="1" value="30" />
+        </div>
+        <div class="field">
+          <label for="cfgUsers">تعداد کاربر</label>
+          <input id="cfgUsers" type="number" min="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="cfgSim">نوع سیم‌کارت</label>
+          <select id="cfgSim">
+            <option value="همراه اول">همراه اول</option>
+            <option value="ایرانسل">ایرانسل</option>
+            <option value="رایتل">رایتل</option>
+            <option value="همه سیم‌کارت‌ها">همه سیم‌کارت‌ها</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cfgFile">بارگذاری فایل .conf (اختیاری)</label>
+          <input id="cfgFile" type="file" accept=".conf,.txt" />
+        </div>
+      </div>
+
+      <div class="field server-box">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+          <label style="margin:0;">انتخاب سرورها</label>
+          <div class="actions" style="margin:0;">
+            <button type="button" class="sm" id="btnSelectAllServers">انتخاب همه</button>
+            <button type="button" class="sm" id="btnClearServers">لغو همه</button>
+          </div>
+        </div>
+        <div id="serverList" class="server-list"></div>
+      </div>
+
+      <div class="field">
+        <label for="cfgRaw">متن کانفیگ وایرگارد (اختیاری)</label>
+        <textarea id="cfgRaw" placeholder="متن فایل .conf خودت را اینجا بچسبان..."></textarea>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="primary" id="btnSaveCfg">ذخیره کانفیگ و ساخت لینک ساب</button>
+        <button type="button" id="btnResetForm">پاک کردن فرم</button>
+      </div>
+    </section>
+
+    <section id="view-theme" class="card hidden">
+      <h2>تغییر تم و رنگ پنل</h2>
+      <div class="field">
+        <label>رنگ‌های آماده</label>
+        <div class="swatches" id="swatchBox"></div>
+      </div>
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="field">
+          <label for="pickAccent">رنگ اصلی</label>
+          <input type="color" id="pickAccent" value="#0ea5e9" style="height:44px;padding:4px;" />
+        </div>
+        <div class="field">
+          <label for="pickBg">رنگ پس‌زمینه</label>
+          <input type="color" id="pickBg" value="#070b14" style="height:44px;padding:4px;" />
+        </div>
+        <div class="field">
+          <label for="pickSurface">رنگ کارت‌ها</label>
+          <input type="color" id="pickSurface" value="#0f172a" style="height:44px;padding:4px;" />
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="btnResetTheme">بازگشت به تم پیش‌فرض</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="subView" class="hidden"></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const SERVERS = ["سرور جدید", "سرور جدید1", "فیلتری2", "آمریکا تانل", "جدید", "سرور جدیدد"];
+    const PRESET_THEMES = [
+      { accent: "#0ea5e9", bg: "#070b14", surface: "#0f172a" },
+      { accent: "#22c55e", bg: "#05140c", surface: "#0c2216" },
+      { accent: "#a855f7", bg: "#10071a", surface: "#1c102e" },
+      { accent: "#f97316", bg: "#140b05", surface: "#24140a" },
+      { accent: "#ef4444", bg: "#140709", surface: "#260f13" },
+      { accent: "#eab308", bg: "#121006", surface: "#211d0b" },
+      { accent: "#ec4899", bg: "#140710", surface: "#260f1e" },
+      { accent: "#14b8a6", bg: "#041212", surface: "#0a2121" }
+    ];
+    const KEY_DATA = "wg4582_panel_configs_v3";
+    const KEY_THEME = "wg4582_panel_theme_v3";
+    const $ = (id) => document.getElementById(id);
+
+    let memoryStore = [];
+    let currentSubId = null;
+    let selectedServers = new Set();
+
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function loadConfigs() {
+      try {
+        const raw = localStorage.getItem(KEY_DATA);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return memoryStore;
+    }
+
+    function saveConfigs(arr) {
+      memoryStore = arr;
+      try {
+        localStorage.setItem(KEY_DATA, JSON.stringify(arr));
+      } catch {}
+    }
+
+    function hexToRgba(hex, alpha) {
+      const h = (hex || "#0ea5e9").replace("#", "");
+      const r = parseInt(h.slice(0, 2), 16) || 14;
+      const g = parseInt(h.slice(2, 4), 16) || 165;
+      const b = parseInt(h.slice(4, 6), 16) || 233;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function applyTheme(t) {
+      const theme = { accent: "#0ea5e9", bg: "#070b14", surface: "#0f172a", ...t };
+      const root = document.documentElement.style;
+      root.setProperty("--accent", theme.accent);
+      root.setProperty("--bg", theme.bg);
+      root.setProperty("--surface", theme.surface);
+      root.setProperty("--accent-soft", hexToRgba(theme.accent, 0.18));
+      $("pickAccent").value = theme.accent;
+      $("pickBg").value = theme.bg;
+      $("pickSurface").value = theme.surface;
+      try { localStorage.setItem(KEY_THEME, JSON.stringify(theme)); } catch {}
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function makeSubUrl(id) {
+      return `${location.href.split("#")[0]}#sub=${encodeURIComponent(id)}`;
+    }
+
+    function copyText(text, msg = "کپی شد") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try { document.execCommand("copy"); toast(msg); } catch { toast("کپی انجام نشد"); }
+      ta.remove();
+    }
+
+    function downloadText(filename, text) {
+      const blob = new Blob([text || ""], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast("فایل دانلود شد");
+    }
+
+    function renderServers() {
+      const box = $("serverList");
+      box.innerHTML = SERVERS.map((srv, i) => {
+        const checked = selectedServers.has(srv);
+        return `<button type="button" class="server-chip ${checked ? "checked" : ""}" data-srv-idx="${i}">
+          <span>${checked ? "☑" : "☐"}</span>
+          <span>${escapeHtml(srv)}</span>
+        </button>`;
+      }).join("");
+    }
+
+    function switchView(name) {
+      currentSubId = null;
+      $("subView").classList.add("hidden");
+      $("adminApp").classList.remove("hidden");
+      document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.dataset.view === name));
+      ["dashboard", "create", "theme"].forEach((v) => $(`view-${v}`).classList.toggle("hidden", v !== name));
+      if (name === "dashboard") renderList();
+    }
+
+    function renderStats(list) {
+      $("stTotal").textContent = list.length;
+      $("stActive").textContent = list.filter((x) => x.status === "active").length;
+      $("stDisabled").textContent = list.filter((x) => x.status === "disabled").length;
+      $("stDeleted").textContent = list.filter((x) => x.status === "deleted").length;
+    }
+
+    function renderList() {
+      const all = loadConfigs();
+      renderStats(all);
+      const q = ($("searchBox").value || "").trim().toLowerCase();
+      const st = $("filterStatus").value;
+      const filtered = all.filter((c) => (!q || c.name.toLowerCase().includes(q)) && (st === "all" || c.status === st));
+      const box = $("configList");
+
+      if (!filtered.length) {
+        box.innerHTML = `<div style="color:var(--muted);padding:12px;">کانفیگی یافت نشد. از تب «ساخت / ویرایش کانفیگ» یکی بساز.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map((c) => {
+        const stLabel = c.status === "active" ? "فعال" : c.status === "disabled" ? "غیرفعال" : "حذف‌شده";
+        return `
+          <div class="cfg-card">
+            <div class="cfg-head">
+              <strong>${escapeHtml(c.name)}</strong>
+              <span class="badge ${c.status}">${stLabel}</span>
+            </div>
+            <div class="meta-row">
+              <span>حجم: ${escapeHtml(c.gb)} گیگ</span>
+              <span>مدت: ${escapeHtml(c.days)} روز</span>
+              <span>کاربر: ${escapeHtml(c.users)}</span>
+              <span>سیم‌کارت: ${escapeHtml(c.sim)}</span>
+              <span>سرورها: ${c.servers.length ? escapeHtml(c.servers.join("، ")) : "انتخاب نشده"}</span>
+            </div>
+            <div class="actions">
+              <button type="button" class="sm primary" data-act="open-sub" data-id="${c.id}">باز کردن ساب</button>
+              <button type="button" class="sm" data-act="copy-sub" data-id="${c.id}">کپی لینک ساب</button>
+              <button type="button" class="sm" data-act="copy-cfg" data-id="${c.id}">کپی کانفیگ</button>
+              <button type="button" class="sm" data-act="dl" data-id="${c.id}">دانلود</button>
+              <button type="button" class="sm" data-act="edit" data-id="${c.id}">ویرایش</button>
+              ${c.status !== "deleted" ? `<button type="button" class="sm warn" data-act="toggle" data-id="${c.id}">${c.status === "disabled" ? "فعال‌سازی" : "غیرفعال"}</button>` : ""}
+              <button type="button" class="sm danger" data-act="delete" data-id="${c.id}">${c.status === "deleted" ? "حذف کامل" : "حذف"}</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function resetForm() {
+      $("editId").value = "";
+      $("formTitle").textContent = "ساخت کانفیگ جدید";
+      $("cfgName").value = "";
+      $("cfgGb").value = "50";
+      $("cfgDays").value = "30";
+      $("cfgUsers").value = "1";
+      $("cfgSim").value = "همراه اول";
+      $("cfgRaw").value = "";
+      $("cfgFile").value = "";
+      selectedServers = new Set();
+      renderServers();
+    }
+
+    function openSub(id) {
+      currentSubId = id;
+      $("adminApp").classList.add("hidden");
+      const sub = $("subView");
+      sub.classList.remove("hidden");
+      const cfg = loadConfigs().find((x) => x.id === id);
+
+      if (!cfg || cfg.status === "deleted") {
+        sub.innerHTML = `
+          <div class="sub-hero" style="text-align:center;">
+            <h2>WireGuard4582</h2>
+            <p style="color:#fca5a5;font-weight:700;font-size:1.15rem;">این کانفیگ حذف شده است</p>
+            <button type="button" data-sub-act="back">بازگشت به پنل</button>
+          </div>`;
+        return;
+      }
+
+      if (cfg.status === "disabled") {
+        sub.innerHTML = `
+          <div class="sub-hero" style="text-align:center;">
+            <h2>${escapeHtml(cfg.name)}</h2>
+            <p style="color:#fde68a;font-weight:700;font-size:1.15rem;">این کانفیگ غیرفعال است</p>
+            <button type="button" data-sub-act="back">بازگشت به پنل</button>
+          </div>`;
+        return;
+      }
+
+      sub.innerHTML
